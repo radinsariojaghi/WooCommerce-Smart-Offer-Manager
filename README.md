@@ -71,6 +71,8 @@ You can create and manage multiple campaigns.
 
 If more than one active campaign matches the same product, the plugin uses the first matching campaign.
 
-## Important Notes
+## Author
 
-- W
+**Radsar**
+
+Developed to make managing WooCommerce discounts easier.
