@@ -22,6 +22,28 @@ class WCSOM_Admin {
             'admin_post_wcsom_delete_campaign',
             [$this, 'delete_campaign']
         );
+
+        add_action(
+            'admin_enqueue_scripts',
+            [$this, 'enqueue_admin_styles']
+        );
+    }
+
+    /**
+     * Load admin styles.
+     */
+    public function enqueue_admin_styles($hook) {
+
+        if ($hook !== 'woocommerce_page_wcsom') {
+            return;
+        }
+
+        wp_enqueue_style(
+            'wcsom-admin',
+            WCSOM_URL . 'assets/css/admin.css',
+            [],
+            WCSOM_VERSION
+        );
     }
 
     /**
@@ -55,7 +77,7 @@ class WCSOM_Admin {
         );
 
         $discount_type = sanitize_key(
-            $_POST['discount_type'] ?? ''
+            wp_unslash($_POST['discount_type'] ?? '')
         );
 
         $amount = isset($_POST['amount'])
@@ -63,7 +85,7 @@ class WCSOM_Admin {
             : '';
 
         $target_type = sanitize_key(
-            $_POST['target_type'] ?? ''
+            wp_unslash($_POST['target_type'] ?? '')
         );
 
         $start = sanitize_text_field(
@@ -221,7 +243,7 @@ class WCSOM_Admin {
 
         ?>
 
-        <div class="wrap">
+        <div class="wrap wcsom-admin">
 
             <h1>WooCommerce Smart Offer Manager</h1>
 
@@ -241,282 +263,288 @@ class WCSOM_Admin {
 
             <?php endif; ?>
 
-            <h2>Create New Campaign</h2>
+            <div class="wcsom-card">
 
-            <form method="post"
-                  action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                <h2>Create New Campaign</h2>
 
-                <input type="hidden"
-                       name="action"
-                       value="wcsom_save_campaign">
+                <form method="post"
+                      action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
 
-                <?php wp_nonce_field('wcsom_save_campaign'); ?>
+                    <input type="hidden"
+                           name="action"
+                           value="wcsom_save_campaign">
 
-                <table class="form-table">
+                    <?php wp_nonce_field('wcsom_save_campaign'); ?>
 
-                    <tr>
-                        <th>
-                            <label for="campaign_name">
-                                Campaign Name
-                            </label>
-                        </th>
+                    <table class="form-table">
 
-                        <td>
-                            <input
-                                type="text"
-                                id="campaign_name"
-                                name="campaign_name"
-                                class="regular-text"
-                                required
-                            >
-                        </td>
-                    </tr>
-
-                    <tr>
-                        <th>
-                            <label for="discount_type">
-                                Discount Type
-                            </label>
-                        </th>
-
-                        <td>
-                            <select
-                                name="discount_type"
-                                id="discount_type"
-                            >
-                                <option value="percentage">
-                                    Percentage
-                                </option>
-
-                                <option value="fixed">
-                                    Fixed Amount
-                                </option>
-                            </select>
-                        </td>
-                    </tr>
-
-                    <tr>
-                        <th>
-                            <label for="amount">
-                                Discount Amount
-                            </label>
-                        </th>
-
-                        <td>
-                            <input
-                                type="number"
-                                id="amount"
-                                name="amount"
-                                min="0.01"
-                                step="0.01"
-                                required
-                            >
-                        </td>
-                    </tr>
-
-                    <tr>
-                        <th>
-                            <label for="target_type">
-                                Apply To
-                            </label>
-                        </th>
-
-                        <td>
-                            <select
-                                name="target_type"
-                                id="target_type"
-                            >
-                                <option value="all">
-                                    All Products
-                                </option>
-
-                                <option value="products">
-                                    Selected Products
-                                </option>
-
-                                <option value="categories">
-                                    Selected Categories
-                                </option>
-                            </select>
-                        </td>
-                    </tr>
-
-                    <tr>
-                        <th>
-                            <label for="product_ids">
-                                Product IDs
-                            </label>
-                        </th>
-
-                        <td>
-                            <input
-                                type="text"
-                                id="product_ids"
-                                name="product_ids"
-                                class="regular-text"
-                                placeholder="12, 15, 20"
-                            >
-
-                            <p class="description">
-                                Enter product IDs separated by commas.
-                            </p>
-                        </td>
-                    </tr>
-
-                    <tr>
-                        <th>
-                            <label for="category_ids">
-                                Category IDs
-                            </label>
-                        </th>
-
-                        <td>
-                            <input
-                                type="text"
-                                id="category_ids"
-                                name="category_ids"
-                                class="regular-text"
-                                placeholder="3, 5, 8"
-                            >
-
-                            <p class="description">
-                                Enter category IDs separated by commas.
-                            </p>
-                        </td>
-                    </tr>
-
-                    <tr>
-                        <th>
-                            <label for="start">
-                                Start Date
-                            </label>
-                        </th>
-
-                        <td>
-                            <input
-                                type="datetime-local"
-                                id="start"
-                                name="start"
-                                required
-                            >
-                        </td>
-                    </tr>
-
-                    <tr>
-                        <th>
-                            <label for="end">
-                                End Date
-                            </label>
-                        </th>
-
-                        <td>
-                            <input
-                                type="datetime-local"
-                                id="end"
-                                name="end"
-                                required
-                            >
-                        </td>
-                    </tr>
-
-                </table>
-
-                <?php submit_button('Create Campaign'); ?>
-
-            </form>
-
-            <hr>
-
-            <h2>Campaigns</h2>
-
-            <?php if (empty($campaigns)) : ?>
-
-                <p>No campaigns have been created yet.</p>
-
-            <?php else : ?>
-
-                <table class="widefat striped">
-
-                    <thead>
                         <tr>
-                            <th>Name</th>
-                            <th>Discount</th>
-                            <th>Start</th>
-                            <th>End</th>
-                            <th>Status</th>
-                            <th>Action</th>
+                            <th>
+                                <label for="campaign_name">
+                                    Campaign Name
+                                </label>
+                            </th>
+
+                            <td>
+                                <input
+                                    type="text"
+                                    id="campaign_name"
+                                    name="campaign_name"
+                                    class="regular-text"
+                                    required
+                                >
+                            </td>
                         </tr>
-                    </thead>
 
-                    <tbody>
+                        <tr>
+                            <th>
+                                <label for="discount_type">
+                                    Discount Type
+                                </label>
+                            </th>
 
-                        <?php foreach ($campaigns as $campaign) : ?>
+                            <td>
+                                <select
+                                    name="discount_type"
+                                    id="discount_type"
+                                >
+                                    <option value="percentage">
+                                        Percentage
+                                    </option>
 
+                                    <option value="fixed">
+                                        Fixed Amount
+                                    </option>
+                                </select>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>
+                                <label for="amount">
+                                    Discount Amount
+                                </label>
+                            </th>
+
+                            <td>
+                                <input
+                                    type="number"
+                                    id="amount"
+                                    name="amount"
+                                    min="0.01"
+                                    step="0.01"
+                                    required
+                                >
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>
+                                <label for="target_type">
+                                    Apply To
+                                </label>
+                            </th>
+
+                            <td>
+                                <select
+                                    name="target_type"
+                                    id="target_type"
+                                >
+                                    <option value="all">
+                                        All Products
+                                    </option>
+
+                                    <option value="products">
+                                        Selected Products
+                                    </option>
+
+                                    <option value="categories">
+                                        Selected Categories
+                                    </option>
+                                </select>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>
+                                <label for="product_ids">
+                                    Product IDs
+                                </label>
+                            </th>
+
+                            <td>
+                                <input
+                                    type="text"
+                                    id="product_ids"
+                                    name="product_ids"
+                                    class="regular-text"
+                                    placeholder="12, 15, 20"
+                                >
+
+                                <p class="description">
+                                    Enter product IDs separated by commas.
+                                </p>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>
+                                <label for="category_ids">
+                                    Category IDs
+                                </label>
+                            </th>
+
+                            <td>
+                                <input
+                                    type="text"
+                                    id="category_ids"
+                                    name="category_ids"
+                                    class="regular-text"
+                                    placeholder="3, 5, 8"
+                                >
+
+                                <p class="description">
+                                    Enter category IDs separated by commas.
+                                </p>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>
+                                <label for="start">
+                                    Start Date
+                                </label>
+                            </th>
+
+                            <td>
+                                <input
+                                    type="datetime-local"
+                                    id="start"
+                                    name="start"
+                                    required
+                                >
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <th>
+                                <label for="end">
+                                    End Date
+                                </label>
+                            </th>
+
+                            <td>
+                                <input
+                                    type="datetime-local"
+                                    id="end"
+                                    name="end"
+                                    required
+                                >
+                            </td>
+                        </tr>
+
+                    </table>
+
+                    <?php submit_button('Create Campaign'); ?>
+
+                </form>
+
+            </div>
+
+            <div class="wcsom-card">
+
+                <h2>Campaigns</h2>
+
+                <?php if (empty($campaigns)) : ?>
+
+                    <p>No campaigns have been created yet.</p>
+
+                <?php else : ?>
+
+                    <table class="widefat striped">
+
+                        <thead>
                             <tr>
-
-                                <td>
-                                    <?php echo esc_html($campaign['name']); ?>
-                                </td>
-
-                                <td>
-                                    <?php
-                                    echo esc_html(
-                                        $campaign['amount'] .
-                                        (
-                                            $campaign['discount_type'] === 'percentage'
-                                                ? '%'
-                                                : ' ' . get_woocommerce_currency_symbol()
-                                        )
-                                    );
-                                    ?>
-                                </td>
-
-                                <td>
-                                    <?php echo esc_html($campaign['start']); ?>
-                                </td>
-
-                                <td>
-                                    <?php echo esc_html($campaign['end']); ?>
-                                </td>
-
-                                <td>
-                                    <?php
-                                    echo WCSOM_Campaign::is_active($campaign)
-                                        ? 'Active'
-                                        : 'Inactive';
-                                    ?>
-                                </td>
-
-                                <td>
-
-                                    <?php
-                                    $delete_url = wp_nonce_url(
-                                        admin_url(
-                                            'admin-post.php?action=wcsom_delete_campaign&id=' .
-                                            rawurlencode($campaign['id'])
-                                        ),
-                                        'wcsom_delete_campaign'
-                                    );
-                                    ?>
-
-                                    <a
-                                        href="<?php echo esc_url($delete_url); ?>"
-                                        onclick="return confirm('Are you sure you want to delete this campaign?');"
-                                    >
-                                        Delete
-                                    </a>
-
-                                </td>
-
+                                <th>Name</th>
+                                <th>Discount</th>
+                                <th>Start</th>
+                                <th>End</th>
+                                <th>Status</th>
+                                <th>Action</th>
                             </tr>
+                        </thead>
 
-                        <?php endforeach; ?>
+                        <tbody>
 
-                    </tbody>
+                            <?php foreach ($campaigns as $campaign) : ?>
 
-                </table>
+                                <tr>
 
-            <?php endif; ?>
+                                    <td>
+                                        <?php echo esc_html($campaign['name']); ?>
+                                    </td>
+
+                                    <td>
+                                        <?php
+                                        echo esc_html(
+                                            $campaign['amount'] .
+                                            (
+                                                $campaign['discount_type'] === 'percentage'
+                                                    ? '%'
+                                                    : ' ' . get_woocommerce_currency_symbol()
+                                            )
+                                        );
+                                        ?>
+                                    </td>
+
+                                    <td>
+                                        <?php echo esc_html($campaign['start']); ?>
+                                    </td>
+
+                                    <td>
+                                        <?php echo esc_html($campaign['end']); ?>
+                                    </td>
+
+                                    <td>
+                                        <?php
+                                        echo WCSOM_Campaign::is_active($campaign)
+                                            ? 'Active'
+                                            : 'Inactive';
+                                        ?>
+                                    </td>
+
+                                    <td>
+
+                                        <?php
+                                        $delete_url = wp_nonce_url(
+                                            admin_url(
+                                                'admin-post.php?action=wcsom_delete_campaign&id=' .
+                                                rawurlencode($campaign['id'])
+                                            ),
+                                            'wcsom_delete_campaign'
+                                        );
+                                        ?>
+
+                                        <a
+                                            href="<?php echo esc_url($delete_url); ?>"
+                                            onclick="return confirm('Are you sure you want to delete this campaign?');"
+                                        >
+                                            Delete
+                                        </a>
+
+                                    </td>
+
+                                </tr>
+
+                            <?php endforeach; ?>
+
+                        </tbody>
+
+                    </table>
+
+                <?php endif; ?>
+
+            </div>
 
         </div>
 
