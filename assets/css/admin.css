@@ -1,0 +1,101 @@
+.wcsom-admin {
+    max-width: 1200px;
+}
+
+.wcsom-admin h1 {
+    font-size: 26px;
+    font-weight: 700;
+    margin: 25px 0;
+}
+
+.wcsom-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 25px;
+    margin: 20px 0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.wcsom-card h2 {
+    font-size: 19px;
+    margin-top: 0;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #eeeeee;
+}
+
+.wcsom-card .form-table th {
+    width: 200px;
+    font-weight: 600;
+}
+
+.wcsom-card input[type="text"],
+.wcsom-card input[type="number"],
+.wcsom-card input[type="datetime-local"],
+.wcsom-card select {
+    min-width: 280px;
+    border-radius: 6px;
+    border: 1px solid #d1d5db;
+    padding: 7px 10px;
+}
+
+.wcsom-card input:focus,
+.wcsom-card select:focus {
+    border-color: #5b3cf0;
+    box-shadow: 0 0 0 1px #5b3cf0;
+}
+
+.wcsom-card .button-primary {
+    background: #5b3cf0;
+    border-color: #5b3cf0;
+    border-radius: 6px;
+    padding: 4px 18px;
+    transition: 0.2s ease;
+}
+
+.wcsom-card .button-primary:hover {
+    background: #472bd1;
+    border-color: #472bd1;
+}
+
+.wcsom-card .widefat {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.wcsom-card .widefat th {
+    font-weight: 600;
+    background: #f8fafc;
+}
+
+.wcsom-card .widefat td,
+.wcsom-card .widefat th {
+    padding: 12px;
+}
+
+.wcsom-card .widefat a {
+    color: #dc3545;
+    text-decoration: none;
+}
+
+.wcsom-card .widefat a:hover {
+    text-decoration: underline;
+}
+
+@media screen and (max-width: 782px) {
+
+    .wcsom-card {
+        padding: 15px;
+    }
+
+    .wcsom-card input[type="text"],
+    .wcsom-card input[type="number"],
+    .wcsom-card input[type="datetime-local"],
+    .wcsom-card select {
+        min-width: 100%;
+        max-width: 100%;
+    }
+
+}
