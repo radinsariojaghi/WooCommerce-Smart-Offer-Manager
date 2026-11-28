@@ -1,3 +1,4 @@
+
 <?php
 
 if (!defined('ABSPATH')) {
@@ -6,9 +7,6 @@ if (!defined('ABSPATH')) {
 
 class WCSOM_Discounts {
 
-    /**
-     * Register discount filters.
-     */
     public function init() {
 
         add_filter(
@@ -31,11 +29,10 @@ class WCSOM_Discounts {
             20,
             2
         );
-
     }
 
     /**
-     * Find the first matching campaign.
+     * Get the active campaign for a product.
      */
     private function get_campaign($product) {
 
@@ -54,26 +51,32 @@ class WCSOM_Discounts {
             if ($this->matches_product($campaign, $product)) {
                 return $campaign;
             }
-
         }
 
         return false;
     }
 
     /**
-     * Check whether campaign applies to product.
+     * Check whether a campaign applies to a product.
      */
     private function matches_product($campaign, $product) {
 
         $target_type = $campaign['target_type'] ?? 'all';
 
         $product_id = $product->get_id();
+
         $parent_id = $product->get_parent_id();
 
+        /*
+         * Apply to all products.
+         */
         if ($target_type === 'all') {
             return true;
         }
 
+        /*
+         * Apply to selected products.
+         */
         if ($target_type === 'products') {
 
             $product_ids = array_map(
@@ -81,16 +84,30 @@ class WCSOM_Discounts {
                 $campaign['product_ids'] ?? []
             );
 
+            if (empty($product_ids)) {
+                return true;
+            }
+
             return in_array($product_id, $product_ids, true)
-                || in_array($parent_id, $product_ids, true);
+                || (
+                    $parent_id > 0
+                    && in_array($parent_id, $product_ids, true)
+                );
         }
 
+        /*
+         * Apply to selected categories.
+         */
         if ($target_type === 'categories') {
 
             $category_ids = array_map(
                 'absint',
                 $campaign['category_ids'] ?? []
             );
+
+            if (empty($category_ids)) {
+                return false;
+            }
 
             $check_id = $parent_id ?: $product_id;
 
@@ -105,12 +122,17 @@ class WCSOM_Discounts {
     }
 
     /**
-     * Calculate the discounted price.
+     * Calculate discounted price.
      */
     private function calculate_price($regular_price, $campaign) {
 
         $regular_price = (float) $regular_price;
+
         $amount = (float) $campaign['amount'];
+
+        if ($regular_price <= 0) {
+            return $regular_price;
+        }
 
         if ($campaign['discount_type'] === 'percentage') {
 
@@ -119,7 +141,6 @@ class WCSOM_Discounts {
         } else {
 
             $discount = $amount;
-
         }
 
         $discounted_price = max(
@@ -134,7 +155,7 @@ class WCSOM_Discounts {
     }
 
     /**
-     * Apply discount to sale price.
+     * Apply campaign discount to sale price.
      */
     public function apply_discount($sale_price, $product) {
 
@@ -161,7 +182,7 @@ class WCSOM_Discounts {
     }
 
     /**
-     * Check whether product is on sale.
+     * Mark product as on sale.
      */
     public function is_on_sale($is_on_sale, $product) {
 
@@ -175,5 +196,4 @@ class WCSOM_Discounts {
 
         return $is_on_sale;
     }
-
 }
