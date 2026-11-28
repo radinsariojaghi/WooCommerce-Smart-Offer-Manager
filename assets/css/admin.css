@@ -1,12 +1,24 @@
+
+/* Main Page */
+
 .wcsom-admin {
     max-width: 1200px;
+    margin-top: 25px;
 }
 
 .wcsom-admin h1 {
     font-size: 26px;
     font-weight: 700;
-    margin: 25px 0;
+    margin-bottom: 8px;
 }
+
+.wcsom-subtitle {
+    color: #64748b;
+    margin-bottom: 25px;
+    font-size: 14px;
+}
+
+/* Cards */
 
 .wcsom-card {
     background: #ffffff;
@@ -19,11 +31,12 @@
 
 .wcsom-card h2 {
     font-size: 19px;
-    margin-top: 0;
-    margin-bottom: 20px;
+    margin: 0 0 20px;
     padding-bottom: 15px;
     border-bottom: 1px solid #eeeeee;
 }
+
+/* Form */
 
 .wcsom-card .form-table th {
     width: 200px;
@@ -46,6 +59,8 @@
     box-shadow: 0 0 0 1px #5b3cf0;
 }
 
+/* Primary Button */
+
 .wcsom-card .button-primary {
     background: #5b3cf0;
     border-color: #5b3cf0;
@@ -59,30 +74,70 @@
     border-color: #472bd1;
 }
 
-.wcsom-card .widefat {
+/* Campaign Table */
+
+.wcsom-table {
     border: 1px solid #e5e7eb;
     border-radius: 8px;
     overflow: hidden;
 }
 
-.wcsom-card .widefat th {
+.wcsom-table th {
     font-weight: 600;
     background: #f8fafc;
 }
 
-.wcsom-card .widefat td,
-.wcsom-card .widefat th {
-    padding: 12px;
+.wcsom-table td,
+.wcsom-table th {
+    padding: 14px;
+    vertical-align: middle;
 }
 
-.wcsom-card .widefat a {
+/* Status Labels */
+
+.wcsom-status {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.wcsom-status-active {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.wcsom-status-inactive {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+/* Delete Link */
+
+.wcsom-delete-link {
     color: #dc3545;
     text-decoration: none;
+    font-weight: 500;
 }
 
-.wcsom-card .widefat a:hover {
+.wcsom-delete-link:hover {
+    color: #b91c1c;
     text-decoration: underline;
 }
+
+/* Empty State */
+
+.wcsom-empty {
+    padding: 25px;
+    text-align: center;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 8px;
+    color: #64748b;
+}
+
+/* Mobile */
 
 @media screen and (max-width: 782px) {
 
@@ -98,4 +153,8 @@
         max-width: 100%;
     }
 
+    .wcsom-table {
+        display: block;
+        overflow-x: auto;
+    }
 }
