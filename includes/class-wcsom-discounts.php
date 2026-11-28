@@ -7,7 +7,7 @@ if (!defined('ABSPATH')) {
 class WCSOM_Discounts {
 
     /**
-     * Register WooCommerce price filters.
+     * Register discount filters.
      */
     public function init() {
 
@@ -35,9 +35,13 @@ class WCSOM_Discounts {
     }
 
     /**
-     * Find the first active campaign for a product.
+     * Find the first matching campaign.
      */
     private function get_campaign($product) {
+
+        if (!$product instanceof WC_Product) {
+            return false;
+        }
 
         $campaigns = WCSOM_Campaign::get_all();
 
@@ -57,31 +61,31 @@ class WCSOM_Discounts {
     }
 
     /**
-     * Check whether a campaign applies to a product.
+     * Check whether campaign applies to product.
      */
     private function matches_product($campaign, $product) {
 
-        $target = $campaign['target_type'] ?? 'all';
-
-        if ($target === 'all') {
-            return true;
-        }
+        $target_type = $campaign['target_type'] ?? 'all';
 
         $product_id = $product->get_id();
         $parent_id = $product->get_parent_id();
 
-        if ($target === 'products') {
+        if ($target_type === 'all') {
+            return true;
+        }
 
-            $ids = array_map(
+        if ($target_type === 'products') {
+
+            $product_ids = array_map(
                 'absint',
                 $campaign['product_ids'] ?? []
             );
 
-            return in_array($product_id, $ids, true)
-                || in_array($parent_id, $ids, true);
+            return in_array($product_id, $product_ids, true)
+                || in_array($parent_id, $product_ids, true);
         }
 
-        if ($target === 'categories') {
+        if ($target_type === 'categories') {
 
             $category_ids = array_map(
                 'absint',
@@ -105,6 +109,7 @@ class WCSOM_Discounts {
      */
     private function calculate_price($regular_price, $campaign) {
 
+        $regular_price = (float) $regular_price;
         $amount = (float) $campaign['amount'];
 
         if ($campaign['discount_type'] === 'percentage') {
@@ -117,13 +122,19 @@ class WCSOM_Discounts {
 
         }
 
-        $new_price = max(0, $regular_price - $discount);
+        $discounted_price = max(
+            0,
+            $regular_price - $discount
+        );
 
-        return wc_format_decimal($new_price);
+        return wc_format_decimal(
+            $discounted_price,
+            wc_get_price_decimals()
+        );
     }
 
     /**
-     * Apply the campaign discount.
+     * Apply discount to sale price.
      */
     public function apply_discount($sale_price, $product) {
 
@@ -144,13 +155,13 @@ class WCSOM_Discounts {
         }
 
         return $this->calculate_price(
-            (float) $regular_price,
+            $regular_price,
             $campaign
         );
     }
 
     /**
-     * Check whether the product is on sale.
+     * Check whether product is on sale.
      */
     public function is_on_sale($is_on_sale, $product) {
 
@@ -158,7 +169,11 @@ class WCSOM_Discounts {
             return $is_on_sale;
         }
 
-        return $this->get_campaign($product) ? true : $is_on_sale;
+        if ($this->get_campaign($product)) {
+            return true;
+        }
+
+        return $is_on_sale;
     }
 
 }
