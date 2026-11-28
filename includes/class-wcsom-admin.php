@@ -551,3 +551,4 @@ class WCSOM_Admin {
         <?php
     }
 }
+
