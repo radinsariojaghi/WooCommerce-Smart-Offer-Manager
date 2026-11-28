@@ -1,3 +1,4 @@
+
 <?php
 
 if (!defined('ABSPATH')) {
@@ -6,9 +7,6 @@ if (!defined('ABSPATH')) {
 
 class WCSOM_Admin {
 
-    /**
-     * Initialize admin features.
-     */
     public function init() {
 
         add_action('admin_menu', [$this, 'add_menu']);
@@ -29,33 +27,33 @@ class WCSOM_Admin {
         );
     }
 
-   /**
- * Load admin styles and scripts.
- */
-public function enqueue_admin_styles($hook) {
+    /**
+     * Load admin CSS and JavaScript.
+     */
+    public function enqueue_admin_styles($hook) {
 
-    if ($hook !== 'woocommerce_page_wcsom') {
-        return;
+        if ($hook !== 'woocommerce_page_wcsom') {
+            return;
+        }
+
+        wp_enqueue_style(
+            'wcsom-admin',
+            WCSOM_URL . 'assets/css/admin.css',
+            [],
+            WCSOM_VERSION
+        );
+
+        wp_enqueue_script(
+            'wcsom-admin',
+            WCSOM_URL . 'assets/js/admin.js',
+            [],
+            WCSOM_VERSION,
+            true
+        );
     }
 
-    wp_enqueue_style(
-        'wcsom-admin',
-        WCSOM_URL . 'assets/css/admin.css',
-        [],
-        WCSOM_VERSION
-    );
-
-    wp_enqueue_script(
-        'wcsom-admin',
-        WCSOM_URL . 'assets/js/admin.js',
-        [],
-        WCSOM_VERSION,
-        true
-    );
-}
-
     /**
-     * Add Smart Offers to WooCommerce menu.
+     * Add WooCommerce submenu.
      */
     public function add_menu() {
 
@@ -70,7 +68,7 @@ public function enqueue_admin_styles($hook) {
     }
 
     /**
-     * Save a campaign.
+     * Save campaign.
      */
     public function save_campaign() {
 
@@ -104,7 +102,15 @@ public function enqueue_admin_styles($hook) {
             wp_unslash($_POST['end'] ?? '')
         );
 
-        if (empty($name)) {
+        $raw_product_ids = sanitize_text_field(
+            wp_unslash($_POST['product_ids'] ?? '')
+        );
+
+        $raw_category_ids = sanitize_text_field(
+            wp_unslash($_POST['category_ids'] ?? '')
+        );
+
+        if ($name === '') {
             wp_die('Please enter a campaign name.');
         }
 
@@ -117,14 +123,25 @@ public function enqueue_admin_styles($hook) {
         }
 
         if (
-            $discount_type === 'percentage' &&
-            (float) $amount > 100
+            $discount_type === 'percentage'
+            && (float) $amount > 100
         ) {
             wp_die('Percentage discount cannot exceed 100%.');
         }
 
         if (!in_array($target_type, ['all', 'products', 'categories'], true)) {
             wp_die('Invalid campaign target.');
+        }
+
+        /*
+         * If Product IDs contains "all",
+         * apply the campaign to every product.
+         */
+        if (
+            $target_type === 'products'
+            && strtolower(trim($raw_product_ids)) === 'all'
+        ) {
+            $target_type = 'all';
         }
 
         try {
@@ -156,19 +173,21 @@ public function enqueue_admin_styles($hook) {
             wp_die('Invalid campaign dates.');
         }
 
-        $product_ids = $this->parse_ids(
-            $_POST['product_ids'] ?? ''
-        );
+        $product_ids = $this->parse_ids($raw_product_ids);
 
-        $category_ids = $this->parse_ids(
-            $_POST['category_ids'] ?? ''
-        );
+        $category_ids = $this->parse_ids($raw_category_ids);
 
-        if ($target_type === 'products' && empty($product_ids)) {
+        if (
+            $target_type === 'products'
+            && empty($product_ids)
+        ) {
             wp_die('Please enter at least one product ID.');
         }
 
-        if ($target_type === 'categories' && empty($category_ids)) {
+        if (
+            $target_type === 'categories'
+            && empty($category_ids)
+        ) {
             wp_die('Please enter at least one category ID.');
         }
 
@@ -195,23 +214,21 @@ public function enqueue_admin_styles($hook) {
      */
     private function parse_ids($value) {
 
-        $value = sanitize_text_field(
-            wp_unslash($value)
-        );
+        $value = sanitize_text_field($value);
 
         $ids = explode(',', $value);
 
+        $ids = array_map('absint', $ids);
+
         return array_values(
-            array_filter(
-                array_unique(
-                    array_map('absint', $ids)
-                )
+            array_unique(
+                array_filter($ids)
             )
         );
     }
 
     /**
-     * Delete a campaign.
+     * Delete campaign.
      */
     public function delete_campaign() {
 
@@ -225,7 +242,7 @@ public function enqueue_admin_styles($hook) {
             wp_unslash($_GET['id'] ?? '')
         );
 
-        if (empty($campaign_id)) {
+        if ($campaign_id === '') {
             wp_die('Invalid campaign ID.');
         }
 
@@ -239,7 +256,7 @@ public function enqueue_admin_styles($hook) {
     }
 
     /**
-     * Display the admin page.
+     * Render admin page.
      */
     public function render_page() {
 
@@ -254,6 +271,10 @@ public function enqueue_admin_styles($hook) {
         <div class="wrap wcsom-admin">
 
             <h1>WooCommerce Smart Offer Manager</h1>
+
+            <p class="wcsom-subtitle">
+                Create and manage your store discount campaigns.
+            </p>
 
             <?php if (isset($_GET['saved'])) : ?>
 
@@ -275,12 +296,16 @@ public function enqueue_admin_styles($hook) {
 
                 <h2>Create New Campaign</h2>
 
-                <form method="post"
-                      action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                <form
+                    method="post"
+                    action="<?php echo esc_url(admin_url('admin-post.php')); ?>"
+                >
 
-                    <input type="hidden"
-                           name="action"
-                           value="wcsom_save_campaign">
+                    <input
+                        type="hidden"
+                        name="action"
+                        value="wcsom_save_campaign"
+                    >
 
                     <?php wp_nonce_field('wcsom_save_campaign'); ?>
 
@@ -386,11 +411,12 @@ public function enqueue_admin_styles($hook) {
                                     id="product_ids"
                                     name="product_ids"
                                     class="regular-text"
-                                    placeholder="12, 15, 20"
+                                    placeholder="12, 15, 20 or all"
                                 >
 
                                 <p class="description">
-                                    Enter product IDs separated by commas.
+                                    Enter product IDs separated by commas,
+                                    or type "all" to include every product.
                                 </p>
                             </td>
                         </tr>
@@ -465,11 +491,13 @@ public function enqueue_admin_styles($hook) {
 
                 <?php if (empty($campaigns)) : ?>
 
-                    <p>No campaigns have been created yet.</p>
+                    <div class="wcsom-empty">
+                        <p>No campaigns have been created yet.</p>
+                    </div>
 
                 <?php else : ?>
 
-                    <table class="widefat striped">
+                    <table class="widefat striped wcsom-table">
 
                         <thead>
                             <tr>
@@ -489,7 +517,9 @@ public function enqueue_admin_styles($hook) {
                                 <tr>
 
                                     <td>
-                                        <?php echo esc_html($campaign['name']); ?>
+                                        <strong>
+                                            <?php echo esc_html($campaign['name']); ?>
+                                        </strong>
                                     </td>
 
                                     <td>
@@ -499,6 +529,78 @@ public function enqueue_admin_styles($hook) {
                                             (
                                                 $campaign['discount_type'] === 'percentage'
                                                     ? '%'
+                                                    : ' ' . get_woocommerce_currency_symbol()
+                                            )
+                                        );
+                                        ?>
+                                    </td>
+
+                                    <td>
+                                        <?php echo esc_html($campaign['start']); ?>
+                                    </td>
+
+                                    <td>
+                                        <?php echo esc_html($campaign['end']); ?>
+                                    </td>
+
+                                    <td>
+
+                                        <?php if (WCSOM_Campaign::is_active($campaign)) : ?>
+
+                                            <span class="wcsom-status wcsom-status-active">
+                                                Active
+                                            </span>
+
+                                        <?php else : ?>
+
+                                            <span class="wcsom-status wcsom-status-inactive">
+                                                Inactive
+                                            </span>
+
+                                        <?php endif; ?>
+
+                                    </td>
+
+                                    <td>
+
+                                        <?php
+                                        $delete_url = wp_nonce_url(
+                                            admin_url(
+                                                'admin-post.php?action=wcsom_delete_campaign&id=' .
+                                                rawurlencode($campaign['id'])
+                                            ),
+                                            'wcsom_delete_campaign'
+                                        );
+                                        ?>
+
+                                        <a
+                                            class="wcsom-delete-link"
+                                            href="<?php echo esc_url($delete_url); ?>"
+                                            onclick="return confirm('Are you sure you want to delete this campaign?');"
+                                        >
+                                            Delete
+                                        </a>
+
+                                    </td>
+
+                                </tr>
+
+                            <?php endforeach; ?>
+
+                        </tbody>
+
+                    </table>
+
+                <?php endif; ?>
+
+            </div>
+
+        </div>
+
+        <?php
+    }
+}
+
                                                     : ' ' . get_woocommerce_currency_symbol()
                                             )
                                         );
