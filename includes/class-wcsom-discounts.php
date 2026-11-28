@@ -10,36 +10,33 @@ class WCSOM_Discounts {
     public function init() {
 
         add_filter(
-            'woocommerce_product_get_sale_price',
-            [$this, 'apply_discount'],
-            20,
+            'woocommerce_product_get_price',
+            [$this, 'apply_product_price'],
+            100,
             2
         );
 
         add_filter(
-            'woocommerce_product_variation_get_sale_price',
-            [$this, 'apply_discount'],
-            20,
+            'woocommerce_product_variation_get_price',
+            [$this, 'apply_product_price'],
+            100,
             2
         );
 
         add_filter(
             'woocommerce_product_is_on_sale',
             [$this, 'is_on_sale'],
-            20,
+            100,
             2
         );
 
         add_action(
             'woocommerce_before_calculate_totals',
             [$this, 'apply_cart_discounts'],
-            20
+            100
         );
     }
 
-    /**
-     * Get the active campaign for a product.
-     */
     private function get_campaign($product) {
 
         if (!$product instanceof WC_Product) {
@@ -60,9 +57,6 @@ class WCSOM_Discounts {
         return false;
     }
 
-    /**
-     * Check campaign target.
-     */
     private function matches_product($campaign, $product) {
 
         $target_type = $campaign['target_type'] ?? 'all';
@@ -87,8 +81,8 @@ class WCSOM_Discounts {
 
             return in_array($product_id, $product_ids, true)
                 || (
-                    $parent_id > 0
-                    && in_array($parent_id, $product_ids, true)
+                    $parent_id > 0 &&
+                    in_array($parent_id, $product_ids, true)
                 );
         }
 
@@ -103,45 +97,42 @@ class WCSOM_Discounts {
                 return false;
             }
 
-            $check_id = $parent_id ?: $product_id;
-
             return has_term(
                 $category_ids,
                 'product_cat',
-                $check_id
+                $parent_id ?: $product_id
             );
         }
 
         return false;
     }
 
-    /**
-     * Calculate campaign price.
-     */
-    private function calculate_price($regular_price, $campaign) {
+    private function calculate_price($price, $campaign) {
 
-        $regular_price = (float) $regular_price;
+        $price = (float) $price;
         $amount = (float) $campaign['amount'];
 
-        if ($regular_price <= 0) {
-            return $regular_price;
+        if ($price <= 0 || $amount <= 0) {
+            return $price;
         }
 
         if ($campaign['discount_type'] === 'percentage') {
-            $discount = $regular_price * ($amount / 100);
+
+            $amount = min(100, $amount);
+
+            $discount = $price * ($amount / 100);
+
         } else {
+
             $discount = $amount;
         }
 
         return (float) wc_format_decimal(
-            max(0, $regular_price - $discount),
+            max(0, $price - $discount),
             wc_get_price_decimals()
         );
     }
 
-    /**
-     * Get campaign price for a product.
-     */
     private function get_discounted_price($product) {
 
         $campaign = $this->get_campaign($product);
@@ -150,57 +141,40 @@ class WCSOM_Discounts {
             return false;
         }
 
-        $regular_price = $product->get_regular_price('edit');
+        $price = $product->get_regular_price('edit');
 
-        if ($regular_price === '') {
-            $regular_price = $product->get_price('edit');
+        if ($price === '') {
+            $price = $product->get_price('edit');
         }
 
-        if ($regular_price === '') {
+        if ($price === '') {
             return false;
         }
 
-        return $this->calculate_price(
-            $regular_price,
-            $campaign
-        );
+        return $this->calculate_price($price, $campaign);
     }
 
-    /**
-     * Apply discount to displayed sale price.
-     */
-    public function apply_discount($sale_price, $product) {
+    public function apply_product_price($price, $product) {
 
         $discounted_price = $this->get_discounted_price($product);
 
         if ($discounted_price === false) {
-            return $sale_price;
+            return $price;
         }
 
-        return $discounted_price;
+        return (string) $discounted_price;
     }
 
-    /**
-     * Mark product as on sale.
-     */
     public function is_on_sale($is_on_sale, $product) {
 
-        if ($this->get_campaign($product)) {
-            return true;
-        }
-
-        return $is_on_sale;
+        return $this->get_campaign($product)
+            ? true
+            : $is_on_sale;
     }
 
-    /**
-     * Apply discounts to cart items.
-     */
     public function apply_cart_discounts($cart) {
 
-        if (
-            is_admin()
-            && !defined('DOING_AJAX')
-        ) {
+        if (is_admin() && !defined('DOING_AJAX')) {
             return;
         }
 
@@ -217,16 +191,6 @@ class WCSOM_Discounts {
             $product = $cart_item['data'];
 
             if (!$product instanceof WC_Product) {
-                continue;
-            }
-
-            $original_price = $product->get_regular_price('edit');
-
-            if ($original_price === '') {
-                $original_price = $product->get_price('edit');
-            }
-
-            if ($original_price === '') {
                 continue;
             }
 
