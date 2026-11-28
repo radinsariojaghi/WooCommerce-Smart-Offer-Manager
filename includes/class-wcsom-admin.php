@@ -134,12 +134,14 @@ class WCSOM_Admin {
         }
 
         /*
-         * If Product IDs contains "all",
-         * apply the campaign to every product.
+         * Empty Product IDs or "all" means all products.
          */
         if (
             $target_type === 'products'
-            && strtolower(trim($raw_product_ids)) === 'all'
+            && (
+                trim($raw_product_ids) === ''
+                || strtolower(trim($raw_product_ids)) === 'all'
+            )
         ) {
             $target_type = 'all';
         }
@@ -415,8 +417,8 @@ class WCSOM_Admin {
                                 >
 
                                 <p class="description">
-                                    Enter product IDs separated by commas,
-                                    or type "all" to include every product.
+                                    Leave empty or type "all" to include every product.
+                                    Otherwise enter product IDs separated by commas.
                                 </p>
                             </td>
                         </tr>
@@ -600,65 +602,3 @@ class WCSOM_Admin {
         <?php
     }
 }
-
-                                                    : ' ' . get_woocommerce_currency_symbol()
-                                            )
-                                        );
-                                        ?>
-                                    </td>
-
-                                    <td>
-                                        <?php echo esc_html($campaign['start']); ?>
-                                    </td>
-
-                                    <td>
-                                        <?php echo esc_html($campaign['end']); ?>
-                                    </td>
-
-                                    <td>
-                                        <?php
-                                        echo WCSOM_Campaign::is_active($campaign)
-                                            ? 'Active'
-                                            : 'Inactive';
-                                        ?>
-                                    </td>
-
-                                    <td>
-
-                                        <?php
-                                        $delete_url = wp_nonce_url(
-                                            admin_url(
-                                                'admin-post.php?action=wcsom_delete_campaign&id=' .
-                                                rawurlencode($campaign['id'])
-                                            ),
-                                            'wcsom_delete_campaign'
-                                        );
-                                        ?>
-
-                                        <a
-                                            href="<?php echo esc_url($delete_url); ?>"
-                                            onclick="return confirm('Are you sure you want to delete this campaign?');"
-                                        >
-                                            Delete
-                                        </a>
-
-                                    </td>
-
-                                </tr>
-
-                            <?php endforeach; ?>
-
-                        </tbody>
-
-                    </table>
-
-                <?php endif; ?>
-
-            </div>
-
-        </div>
-
-        <?php
-    }
-}
-
