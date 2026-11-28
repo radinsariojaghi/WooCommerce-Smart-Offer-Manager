@@ -29,22 +29,30 @@ class WCSOM_Admin {
         );
     }
 
-    /**
-     * Load admin styles.
-     */
-    public function enqueue_admin_styles($hook) {
+   /**
+ * Load admin styles and scripts.
+ */
+public function enqueue_admin_styles($hook) {
 
-        if ($hook !== 'woocommerce_page_wcsom') {
-            return;
-        }
-
-        wp_enqueue_style(
-            'wcsom-admin',
-            WCSOM_URL . 'assets/css/admin.css',
-            [],
-            WCSOM_VERSION
-        );
+    if ($hook !== 'woocommerce_page_wcsom') {
+        return;
     }
+
+    wp_enqueue_style(
+        'wcsom-admin',
+        WCSOM_URL . 'assets/css/admin.css',
+        [],
+        WCSOM_VERSION
+    );
+
+    wp_enqueue_script(
+        'wcsom-admin',
+        WCSOM_URL . 'assets/js/admin.js',
+        [],
+        WCSOM_VERSION,
+        true
+    );
+}
 
     /**
      * Add Smart Offers to WooCommerce menu.
