@@ -272,11 +272,30 @@ class WCSOM_Admin {
 
         <div class="wrap wcsom-admin">
 
-            <h1>WooCommerce Smart Offer Manager</h1>
+            <!-- WCSOM Branded Header -->
+            <div class="wcsom-header">
 
-            <p class="wcsom-subtitle">
-                Create and manage your store discount campaigns.
-            </p>
+                <img
+                    src="<?php echo esc_url(WCSOM_URL . 'assets/images/wcsom-logo.png'); ?>"
+                    alt="Radsar WCSOM"
+                    class="wcsom-logo"
+                >
+
+                <div class="wcsom-header-content">
+
+                    <h1>Smart Offer Manager</h1>
+
+                    <p class="wcsom-subtitle">
+                        Create and manage your store discount campaigns.
+                    </p>
+
+                    <span class="wcsom-brand">
+                        Powered by Radsar
+                    </span>
+
+                </div>
+
+            </div>
 
             <?php if (isset($_GET['saved'])) : ?>
 
