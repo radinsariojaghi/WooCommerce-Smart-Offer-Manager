@@ -68,7 +68,25 @@ class WCSOM_Admin {
     }
 
     /**
-     * Save campaign.
+     * Convert comma-separated IDs into an array.
+     */
+    private function parse_ids($value) {
+
+        $value = sanitize_text_field($value);
+
+        $ids = explode(',', $value);
+
+        $ids = array_map('absint', $ids);
+
+        return array_values(
+            array_unique(
+                array_filter($ids)
+            )
+        );
+    }
+
+    /**
+     * Save or update campaign.
      */
     public function save_campaign() {
 
@@ -77,6 +95,10 @@ class WCSOM_Admin {
         }
 
         check_admin_referer('wcsom_save_campaign');
+
+        $campaign_id = sanitize_text_field(
+            wp_unslash($_POST['campaign_id'] ?? '')
+        );
 
         $name = sanitize_text_field(
             wp_unslash($_POST['campaign_name'] ?? '')
@@ -133,9 +155,6 @@ class WCSOM_Admin {
             wp_die('Invalid campaign target.');
         }
 
-        /*
-         * Empty Product IDs or "all" means all products.
-         */
         if (
             $target_type === 'products'
             && (
@@ -176,57 +195,75 @@ class WCSOM_Admin {
         }
 
         $product_ids = $this->parse_ids($raw_product_ids);
-
         $category_ids = $this->parse_ids($raw_category_ids);
 
-        if (
-            $target_type === 'products'
-            && empty($product_ids)
-        ) {
+        if ($target_type === 'products' && empty($product_ids)) {
             wp_die('Please enter at least one product ID.');
         }
 
-        if (
-            $target_type === 'categories'
-            && empty($category_ids)
-        ) {
+        if ($target_type === 'categories' && empty($category_ids)) {
             wp_die('Please enter at least one category ID.');
         }
 
-        WCSOM_Campaign::create([
+        $data = [
             'name'          => $name,
             'discount_type' => $discount_type,
-            'amount'        => $amount,
+            'amount'        => (float) $amount,
             'target_type'   => $target_type,
             'product_ids'   => $product_ids,
             'category_ids'  => $category_ids,
             'start'         => $start_date->format('Y-m-d H:i:s'),
             'end'           => $end_date->format('Y-m-d H:i:s'),
-        ]);
+        ];
+
+        /*
+         * Update existing campaign.
+         */
+        if ($campaign_id !== '') {
+
+            $campaigns = WCSOM_Campaign::get_all();
+            $found = false;
+
+            foreach ($campaigns as $index => $campaign) {
+
+                if (($campaign['id'] ?? '') === $campaign_id) {
+
+                    $data['id'] = $campaign_id;
+
+                    $campaigns[$index] = $data;
+
+                    $found = true;
+
+                    break;
+                }
+            }
+
+            if (!$found) {
+                wp_die('Campaign not found.');
+            }
+
+            update_option(
+                WCSOM_Campaign::OPTION_NAME,
+                array_values($campaigns)
+            );
+
+            wp_safe_redirect(
+                admin_url('admin.php?page=wcsom&updated=1')
+            );
+
+            exit;
+        }
+
+        /*
+         * Create new campaign.
+         */
+        WCSOM_Campaign::create($data);
 
         wp_safe_redirect(
             admin_url('admin.php?page=wcsom&saved=1')
         );
 
         exit;
-    }
-
-    /**
-     * Convert comma-separated IDs into an array.
-     */
-    private function parse_ids($value) {
-
-        $value = sanitize_text_field($value);
-
-        $ids = explode(',', $value);
-
-        $ids = array_map('absint', $ids);
-
-        return array_values(
-            array_unique(
-                array_filter($ids)
-            )
-        );
     }
 
     /**
@@ -258,6 +295,28 @@ class WCSOM_Admin {
     }
 
     /**
+     * Convert stored date to datetime-local format.
+     */
+    private function datetime_local_value($date) {
+
+        if (empty($date)) {
+            return '';
+        }
+
+        $timestamp = strtotime($date);
+
+        if (!$timestamp) {
+            return '';
+        }
+
+        return wp_date(
+            'Y-m-d\TH:i',
+            $timestamp,
+            wp_timezone()
+        );
+    }
+
+    /**
      * Render admin page.
      */
     public function render_page() {
@@ -268,11 +327,46 @@ class WCSOM_Admin {
 
         $campaigns = WCSOM_Campaign::get_all();
 
+        $editing_campaign = false;
+
+        if (isset($_GET['edit'])) {
+
+            $edit_id = sanitize_text_field(
+                wp_unslash($_GET['edit'])
+            );
+
+            $editing_campaign = WCSOM_Campaign::get($edit_id);
+
+            if (!$editing_campaign) {
+                echo '<div class="notice notice-error"><p>Campaign not found.</p></div>';
+            }
+        }
+
+        $form_name = $editing_campaign['name'] ?? '';
+        $form_discount_type = $editing_campaign['discount_type'] ?? 'percentage';
+        $form_amount = $editing_campaign['amount'] ?? '';
+        $form_target_type = $editing_campaign['target_type'] ?? 'all';
+
+        $form_product_ids = isset($editing_campaign['product_ids'])
+            ? implode(', ', $editing_campaign['product_ids'])
+            : '';
+
+        $form_category_ids = isset($editing_campaign['category_ids'])
+            ? implode(', ', $editing_campaign['category_ids'])
+            : '';
+
+        $form_start = $this->datetime_local_value(
+            $editing_campaign['start'] ?? ''
+        );
+
+        $form_end = $this->datetime_local_value(
+            $editing_campaign['end'] ?? ''
+        );
+
         ?>
 
-        <div class="wrap wcsom-admin">
+        <div class="wrap wcsom-wrap wcsom-admin">
 
-            <!-- WCSOM Branded Header -->
             <div class="wcsom-header">
 
                 <img
@@ -298,24 +392,32 @@ class WCSOM_Admin {
             </div>
 
             <?php if (isset($_GET['saved'])) : ?>
-
                 <div class="notice notice-success is-dismissible">
                     <p>Campaign created successfully.</p>
                 </div>
+            <?php endif; ?>
 
+            <?php if (isset($_GET['updated'])) : ?>
+                <div class="notice notice-success is-dismissible">
+                    <p>Campaign updated successfully.</p>
+                </div>
             <?php endif; ?>
 
             <?php if (isset($_GET['deleted'])) : ?>
-
                 <div class="notice notice-success is-dismissible">
                     <p>Campaign deleted successfully.</p>
                 </div>
-
             <?php endif; ?>
 
             <div class="wcsom-card">
 
-                <h2>Create New Campaign</h2>
+                <h2>
+                    <?php
+                    echo $editing_campaign
+                        ? 'Edit Campaign'
+                        : 'Create New Campaign';
+                    ?>
+                </h2>
 
                 <form
                     method="post"
@@ -326,6 +428,12 @@ class WCSOM_Admin {
                         type="hidden"
                         name="action"
                         value="wcsom_save_campaign"
+                    >
+
+                    <input
+                        type="hidden"
+                        name="campaign_id"
+                        value="<?php echo esc_attr($editing_campaign['id'] ?? ''); ?>"
                     >
 
                     <?php wp_nonce_field('wcsom_save_campaign'); ?>
@@ -345,6 +453,7 @@ class WCSOM_Admin {
                                     id="campaign_name"
                                     name="campaign_name"
                                     class="regular-text"
+                                    value="<?php echo esc_attr($form_name); ?>"
                                     required
                                 >
                             </td>
@@ -362,11 +471,17 @@ class WCSOM_Admin {
                                     name="discount_type"
                                     id="discount_type"
                                 >
-                                    <option value="percentage">
+                                    <option
+                                        value="percentage"
+                                        <?php selected($form_discount_type, 'percentage'); ?>
+                                    >
                                         Percentage
                                     </option>
 
-                                    <option value="fixed">
+                                    <option
+                                        value="fixed"
+                                        <?php selected($form_discount_type, 'fixed'); ?>
+                                    >
                                         Fixed Amount
                                     </option>
                                 </select>
@@ -387,6 +502,7 @@ class WCSOM_Admin {
                                     name="amount"
                                     min="0.01"
                                     step="0.01"
+                                    value="<?php echo esc_attr($form_amount); ?>"
                                     required
                                 >
                             </td>
@@ -404,15 +520,24 @@ class WCSOM_Admin {
                                     name="target_type"
                                     id="target_type"
                                 >
-                                    <option value="all">
+                                    <option
+                                        value="all"
+                                        <?php selected($form_target_type, 'all'); ?>
+                                    >
                                         All Products
                                     </option>
 
-                                    <option value="products">
+                                    <option
+                                        value="products"
+                                        <?php selected($form_target_type, 'products'); ?>
+                                    >
                                         Selected Products
                                     </option>
 
-                                    <option value="categories">
+                                    <option
+                                        value="categories"
+                                        <?php selected($form_target_type, 'categories'); ?>
+                                    >
                                         Selected Categories
                                     </option>
                                 </select>
@@ -433,6 +558,7 @@ class WCSOM_Admin {
                                     name="product_ids"
                                     class="regular-text"
                                     placeholder="12, 15, 20 or all"
+                                    value="<?php echo esc_attr($form_product_ids); ?>"
                                 >
 
                                 <p class="description">
@@ -456,6 +582,7 @@ class WCSOM_Admin {
                                     name="category_ids"
                                     class="regular-text"
                                     placeholder="3, 5, 8"
+                                    value="<?php echo esc_attr($form_category_ids); ?>"
                                 >
 
                                 <p class="description">
@@ -476,6 +603,7 @@ class WCSOM_Admin {
                                     type="datetime-local"
                                     id="start"
                                     name="start"
+                                    value="<?php echo esc_attr($form_start); ?>"
                                     required
                                 >
                             </td>
@@ -493,6 +621,7 @@ class WCSOM_Admin {
                                     type="datetime-local"
                                     id="end"
                                     name="end"
+                                    value="<?php echo esc_attr($form_end); ?>"
                                     required
                                 >
                             </td>
@@ -500,7 +629,24 @@ class WCSOM_Admin {
 
                     </table>
 
-                    <?php submit_button('Create Campaign'); ?>
+                    <?php
+                    submit_button(
+                        $editing_campaign
+                            ? 'Update Campaign'
+                            : 'Create Campaign'
+                    );
+                    ?>
+
+                    <?php if ($editing_campaign) : ?>
+
+                        <a
+                            href="<?php echo esc_url(admin_url('admin.php?page=wcsom')); ?>"
+                            class="button"
+                        >
+                            Cancel
+                        </a>
+
+                    <?php endif; ?>
 
                 </form>
 
@@ -585,6 +731,14 @@ class WCSOM_Admin {
                                     <td>
 
                                         <?php
+                                        $edit_url = add_query_arg(
+                                            [
+                                                'page' => 'wcsom',
+                                                'edit' => $campaign['id'],
+                                            ],
+                                            admin_url('admin.php')
+                                        );
+
                                         $delete_url = wp_nonce_url(
                                             admin_url(
                                                 'admin-post.php?action=wcsom_delete_campaign&id=' .
@@ -593,6 +747,13 @@ class WCSOM_Admin {
                                             'wcsom_delete_campaign'
                                         );
                                         ?>
+
+                                        <a
+                                            href="<?php echo esc_url($edit_url); ?>"
+                                            class="button button-small"
+                                        >
+                                            Edit
+                                        </a>
 
                                         <a
                                             class="wcsom-delete-link"
