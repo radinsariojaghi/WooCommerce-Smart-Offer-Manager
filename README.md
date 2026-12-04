@@ -148,5 +148,5 @@ Developed to make managing WooCommerce discounts easier.
 
 ۶. کمپین را ذخیره کنید
 
-WSCOM تا زمانی که کمپین شروع شود، مدیریت آن را بر عهده میگیرد
+WSCOM تا زمانی که کمپین فعال است، مدیریت آن را بر عهده میگیرد
 </div>
