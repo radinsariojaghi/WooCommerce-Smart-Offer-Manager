@@ -1,10 +1,8 @@
 # WooCommerce Smart Offer Manager (WCSOM)
 
-A simple way to manage discounts in WooCommerce.
+# English
 
-WooCommerce Smart Offer Manager helps you create discount campaigns without changing product prices manually.
-
-Set a discount, choose which products it applies to, and decide when the campaign should start and end. The plugin takes care of the rest.
+This plugin helps you to manage WooCommerce discounts easier.
 
 ## Features
 
@@ -21,7 +19,7 @@ Set a discount, choose which products it applies to, and decide when the campaig
 
 Imagine you're preparing a Black Friday sale.
 
-Create a campaign called **Black Friday Sale**, set the discount to 20%, choose the products you want to include, and set the campaign dates.
+Create a campaign called **Black Friday Sale**, set the discount to 20%, choose the products you want to include, and set the campaign start and end dates.
 
 Once the campaign starts, WCSOM calculates and displays the discounted prices automatically.
 
@@ -76,3 +74,53 @@ If more than one active campaign matches the same product, the plugin uses the f
 **Radsar**
 
 Developed to make managing WooCommerce discounts easier.
+
+<div dir="rtl">
+  
+# فارسی
+
+این فزونه به شما کمک میکند تا بتوانید تخفیف های خود را در ووکامرس آسان تر مدیریت کنید.
+
+## امکانات کلیدی
+
+-**تخفیف درصدی:** اعمال تخفیف ها مانند 10%، 20% یا 50%
+-**تخفیف مبلغ ثابت:** کاهش قیمت محصول ها به میزان مبلغ مشخص
+-**انتخاب محصولات:** اعمال تخفیف روی همه محصولات، محصولات انتخاب شده یا دسته بندی های خاص
+-**زمان‌بندی تخفیف ها:** تعیین تاریخ شروع و پایاین برای هر تخفیف
+-**فعال‌سازی خودکار:** تخفیف ها بارسیدن زمان شروع به صورت خودکار فعال میشوند
+-**پایان خودکار:** وتی زمان پایان برسد تخفیف به صورت خودکار غیر‌فعال میشود
+-**پشتیبانی از محصولات ساده و متغیر:** سازگار با هر دو نوع محصول در ووکامرس
+-**حفظ قیمت اصلی محصولات:** افزونه قیمت تخفیف‌خورده محصولات را محاصبه کرده و بدون اینکه قیمت اصلی را تغییر دهد تخفیف را اعمال میکند
+
+## نحوه کار
+
+فرض کنید در حال ساخت یک جشنواره برای بلک فرایدی هستید 
+
+یک جشنواره به نام **بلک فرایدی** ایجاد کرده و تاریخ شروع و پایان جشنواره را مشخص کنبد و میزان تخفیف را روی 20% قرار دهید
+
+وقتی زمان شروع برسد، افزونه به‌طور خودکار قیمت های تخفیف‌خورده را محاسبه کرده و نمایش میدهد
+
+| قیمت اصلی | میزان تخفیف | قیمت جدید |
+|---:|---:|---:|
+| ۱۰۰ دلار | ۲۰٪ | ۸۰ دلار |
+| ۲۵۰ دلار | ۲۰٪ | ۲۰۰ دلار |
+| ۵۰۰ دلار | ۲۰٪ | ۴۰۰ دلار |
+
+لازم نیست قیمت محصولات را یکی یکی تغییر دهید 
+
+## پیش‌نیاز‌ها
+
+- وردپرس نسخه 6.2 یا بالاتر
+- PHP نسخه 7.4 یا بالاتر
+- ووکامرس نسخه 7.0 یا بالاتر
+
+## نصب
+
+1. آخرین نسخه WCSOM را دانلود کنید
+2. وارد پیشخوان وردپرس شوید
+3. به بخش **افزونه ها ← افزودن افزونه** بروید
+4. روی گزینه **بارگذاری افزونه** کلیک کنید
+5. فایل ZIP دانلود شده را انتخاب کنید
+6. روی **هم‌اکنون نصب کن** کلیک کنید
+7. پس از اتمام نصب افزونه را فعال کنبد
+    **توجه:** قبل از فعال‌سازی مطمئن شوید که ووکامرس فعال باشد
