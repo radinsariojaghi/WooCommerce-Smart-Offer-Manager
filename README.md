@@ -1,5 +1,7 @@
 # WooCommerce Smart Offer Manager (WCSOM)
 
+[رفتن به توضیحات فارسی (Go to persian description)](https://github.com/radinsariojaghi/WooCommerce-Smart-Offer-Manager/blob/main/README.md#%D9%81%D8%A7%D8%B1%D8%B3%DB%8C)
+
 # English
 
 This plugin helps you to manage WooCommerce discounts easier.
