@@ -78,6 +78,8 @@ If more than one active campaign matches the same product, the plugin uses the f
 Developed to make managing WooCommerce discounts easier.
 
 <div dir="rtl">
+
+[Go to English description (رفتن به توضیحات انگلیسی)](https://github.com/radinsariojaghi/WooCommerce-Smart-Offer-Manager/blob/main/README.md#english)
   
 # فارسی
 
